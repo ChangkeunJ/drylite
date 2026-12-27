@@ -1,0 +1,30 @@
+[package]
+name = "drylite"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Preview SQLite writes, foreign key cascades and triggers on a private in-memory snapshot"
+license = "MIT"
+repository = "https://github.com/ChangkeunJ/drylite"
+keywords = ["sqlite", "dry-run", "triggers", "database", "cli"]
+categories = ["command-line-utilities", "database"]
+include = ["src/**", "tests/**", "examples/*.sql", "README*.md", "docs/preview.png", "LICENSE", "Cargo.lock", "Cargo.toml"]
+
+[dependencies]
+anyhow = "1.0"
+clap = { version = "4.6", features = ["derive"] }
+rusqlite = { version = "0.44", default-features = false, features = ["bundled", "backup", "preupdate_hook", "limits"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+unicode-width = "0.2"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+strip = "symbols"
+codegen-units = 1
+
+[lints.rust]
+unsafe_code = "forbid"

@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Write preview · drylite</title>
+<style>
+:root {
+  --paper:#f3f5f3; --ink:#162a29; --muted:#586c6a; --line:#dce3df; --teal:#027765;
+  --mono:ui-monospace,'SFMono-Regular',Consolas,'Liberation Mono',monospace;
+  color-scheme:light; font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  color:var(--ink); background:var(--paper); font-size:15px; font-variant-numeric:tabular-nums;
+}
+* { box-sizing:border-box }
+body,h1,h2,p { margin:0 }
+body { padding:0 32px 24px }
+main { max-width:1160px; margin:auto }
+header,.bar,.identity,.tools,.brand,.control,.meta,button,.legend,.eyebrow,.sample-head,.stat {
+  display:flex; align-items:center; gap:10px
+}
+header,.bar,.sample-head { justify-content:space-between }
+header { padding:26px 1px }
+.brand { font-size:25px; font-weight:750; letter-spacing:-1px; gap:8px }
+.identity span { margin-left:9px; padding:3px 0 3px 18px; border-left:1px solid #c4d0cb; color:var(--muted) }
+button, input, select {
+  background:#fff; border:1px solid #ced9d4; color:inherit; border-radius:8px; font:inherit; font-size:13px;
+  min-height:34px; padding:7px 12px;
+}
+button { cursor:pointer; font-weight:590; gap:7px; justify-content:center }
+button:hover:not(:disabled) { background:#edf7f3 }
+button:disabled { opacity:.4; cursor:default }
+button:focus-visible,input:focus-visible,select:focus-visible { outline:3px solid #15ab94; outline-offset:2px }
+svg { flex-shrink:0; vertical-align:middle }
+button svg,.badge svg { height:16px; width:16px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round }
+.meta { font-size:13px; gap:8px; color:var(--muted) }
+[hidden] { display:none!important }
+.hero { background:#112e2d; color:#f4fffa; border-radius:17px; overflow:hidden; padding:24px 30px 27px; position:relative }
+.hero:after {
+  content:""; pointer-events:none; position:absolute; inset:0; opacity:.28;
+  background:radial-gradient(circle at 1px 1px,#75ac9d 1px,transparent 1.3px) 0 0/14px 14px;
+  mask-image:linear-gradient(112deg,transparent 52%,#000);
+}
+.hero>* { position:relative; z-index:1 }
+.eyebrow { color:#98bdb5; font:12px var(--mono); font-weight:600; text-transform:uppercase; letter-spacing:1.2px }
+.badge { display:flex; align-items:center; gap:6px; color:#82eed1; font-size:13px; font-weight:500 }
+h1 { margin:13px 0 24px; font:550 clamp(17px,1.9vw,24px)/1.45 var(--mono); letter-spacing:-.7px; overflow-wrap:anywhere }
+.kw { color:#86efd1 }
+.numeric { color:#ffc290 }
+.stats { border-top:1px solid #ffffff26; padding-top:22px; display:grid; grid-template-columns:repeat(4,1fr) }
+.stat { gap:13px; color:#bed5cf; font-size:15px }
+.stat + .stat { padding-left:26px; border-left:1px solid #ffffff26 }
+.stat strong { font-size:36px; letter-spacing:-1.3px; color:white; font-weight:570; line-height:1 }
+.stat:nth-child(3) strong { color:#88f5d5 }
+#violations { padding:14px 18px; margin-top:18px; background:#fff2ec; border:1px solid #efc3b5; color:#8e311c; border-radius:12px; line-height:1.6; overflow-wrap:anywhere }
+.panels { display:grid; grid-template-columns:minmax(0,2fr) minmax(295px,1fr); align-items:start; gap:18px; margin-top:18px }
+.panel { background:#fff; border:1px solid var(--line); box-shadow:0 2px 3px #12231d04; border-radius:15px; min-width:0; overflow:hidden }
+.panel>.bar { padding:19px 22px; min-height:74px; gap:8px }
+h2 { font-size:17px; font-weight:650; letter-spacing:-.4px }
+.control { border:1px solid var(--line); background:#f1f4f2; border-radius:9px; padding:3px; gap:1px }
+.control button { border:0; background:none; color:var(--muted); min-height:26px; padding:4px 11px; border-radius:6px; font-size:12px }
+.control button[aria-pressed=true] { color:#095a4f; background:#fff; box-shadow:0 1px 3px #142e2d21 }
+.tools { padding:0 22px 14px; gap:8px; flex-wrap:wrap }
+.tools input { min-width:90px; flex:1 }
+.table-row {
+  display:grid; grid-template-columns:minmax(0,1.6fr) 79px 74px minmax(60px,1.5fr) 46px;
+  align-items:center; gap:10px; padding:0 22px; width:100%; min-height:51px;
+  text-align:left; font-size:14px; font-weight:500; border:0; border-radius:0; border-top:1px solid #e8edea;
+}
+.table-row:focus-visible { outline-offset:-3px }
+.table-row[aria-pressed=true] { background:#eaf8f4; box-shadow:inset 3px 0 #00947c }
+.table-row[aria-pressed=true] .table-name { color:#056251; font-weight:700 }
+.table-row.heading { min-height:34px; background:#f8faf9; color:var(--muted); font-size:11px; text-transform:uppercase; font-weight:650; letter-spacing:.7px }
+.table-row>span:last-child { text-align:right }
+.table-name,.table-id { font:14px var(--mono); overflow-wrap:anywhere }
+.table-name small { display:block; font:11px var(--mono); color:var(--muted); margin:3px 0 }
+.table-id { font-size:20px; font-weight:650; letter-spacing:-.6px; margin:9px 0 }
+.insert { --tone:#078469; --soft:#dcf7ed; --bar:#20a58a }
+.update { --tone:#4159ad; --soft:#e8edff; --bar:#748ae6 }
+.delete { --tone:#b74430; --soft:#ffebe6; --bar:#ed8068 }
+.op { justify-self:start; font:600 11px var(--mono); background:var(--soft); color:var(--tone); border-radius:5px; padding:4px 7px; text-transform:uppercase }
+.level { color:var(--muted); font-size:13px }
+.meter { height:12px; border-radius:2px; overflow:hidden; background:#e9eeec }
+.fill { display:block; height:100%; min-width:3px; background:var(--bar); border-radius:2px }
+.num { font:600 14px var(--mono) }
+.legend { justify-content:flex-start; padding:16px 22px; border-top:1px solid #e8edea; gap:21px; flex-wrap:wrap; font-size:13px; color:var(--muted) }
+.legend span:before { content:''; display:inline-block; width:8px; height:8px; border-radius:2px; background:var(--bar); margin:0 7px 1px 0 }
+#details { padding:0 22px 22px }
+#details .meta { line-height:1.6 }
+#details .meta + .meta { margin-top:2px }
+.sample-head { border-top:1px solid var(--line); margin:20px 0 13px; padding-top:16px; font-size:13px; font-weight:590 }
+.nav { display:flex; gap:6px }
+.nav button { width:29px; border-radius:7px; padding:0; min-height:28px; font:17px var(--mono) }
+.cell { margin:11px 0 0; border-radius:9px; background:#f4f6f5; padding:13px; font:13px/1.5 var(--mono); overflow-wrap:anywhere }
+.cell-title { color:var(--muted); margin-bottom:8px }
+.diff { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:14px }
+.val { display:block; padding:3px 7px; border-radius:5px; color:var(--tone); background:var(--soft); font-weight:550; white-space:pre-wrap; max-width:100% }
+.key { font:13px/1.6 var(--mono); overflow-wrap:anywhere }
+.help,.empty { font-size:13px; line-height:1.6; color:var(--muted) }
+.help { margin-top:16px }
+.empty { padding:36px 22px; text-align:center; border-top:1px solid var(--line) }
+.help code { color:var(--teal) }
+footer { display:flex; color:var(--muted); font-size:12px; margin:20px 1px 0; justify-content:space-between; flex-wrap:wrap; gap:8px; line-height:1.5 }
+@media(max-width:1000px) {
+  body { padding:0 18px 20px }
+  .panels { grid-template-columns:minmax(0,1fr) }
+  .stat+.stat { padding-left:15px }
+  .stat strong { font-size:32px }
+}
+@media(max-width:690px) {
+  body { padding:0 11px 18px }
+  header { padding:16px 3px }
+  .identity span,.meter,.heading span:nth-child(4) { display:none }
+  .brand { font-size:22px }
+  .hero { padding:18px }
+  .stats { grid-template-columns:repeat(2,1fr); row-gap:20px }
+  .stat { font-size:13px; gap:7px }
+  .stat:nth-child(3) { padding:0; border:0 }
+  .stat strong { font-size:28px }
+  .badge { font-size:12px }
+  .eyebrow { font-size:10px; letter-spacing:.7px }
+  .panels { gap:11px; margin-top:11px }
+  .panel>.bar { padding:13px; min-height:60px; flex-wrap:wrap }
+  .table-row { grid-template-columns:minmax(0,1fr) 60px 52px 34px; gap:5px; padding:0 12px; min-height:46px }
+  .table-row.heading { font-size:9px; letter-spacing:.2px; min-height:30px }
+  .op { font-size:10px; padding:4px 5px }
+  .table-name,.level,.num { font-size:12px }
+  h2 { font-size:15px }
+  .control button { padding:4px 7px }
+  .legend { gap:14px; padding:14px 12px; font-size:12px }
+  .tools { padding:0 12px 12px }
+  #details { padding:0 13px 16px }
+}
+@media print { header button,.control,.nav,.tools {display:none} body {padding:0} .hero {print-color-adjust:exact} }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="identity">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" width="33" height="33" aria-hidden="true">
+          <rect width="32" height="32" rx="9" fill="#113432"/>
+          <path d="m6 11 10-5 10 5-10 5z" fill="#89f2ce"/>
+          <path d="m6 16 10 5 10-5M6 21l10 5 10-5" stroke="#89f2ce" stroke-width="2.3" fill="none" stroke-linejoin="round"/>
+        </svg>drylite
+      </div>
+      <span>Write preview</span>
+    </div>
+    <button type="button" id="export"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>Export JSON</button>
+  </header>
+  <section class="hero">
+    <div class="bar">
+      <div class="eyebrow" id="source"></div>
+      <div class="badge"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1 3 4v5c0 5 5 8 7 9 2-1 7-4 7-9V4zM7 9l2 2 4-4"/></svg>In memory only</div>
+    </div>
+    <h1 id="title">SQLite write preview</h1>
+    <div class="stats">
+      <div class="stat"><strong id="writes"></strong>Row writes</div>
+      <div class="stat"><strong id="direct"></strong>Direct</div>
+      <div class="stat"><strong id="indirect"></strong>Indirect</div>
+      <div class="stat"><strong id="tables"></strong>Tables</div>
+    </div>
+  </section>
+  <div id="violations" hidden></div>
+  <section class="panels">
+    <div class="panel">
+      <div class="bar">
+        <h2>Table activity</h2>
+        <div class="control" role="group" aria-label="Filter by origin">
+          <button data-mode="all" aria-pressed="true">All</button>
+          <button data-mode="direct" aria-pressed="false">Direct</button>
+          <button data-mode="indirect" aria-pressed="false">Indirect</button>
+        </div>
+      </div>
+      <div class="tools" hidden>
+        <input type="search" id="find" placeholder="Filter tables" aria-label="Filter tables">
+        <select id="statement" aria-label="Statement"><option value="">All statements</option></select>
+      </div>
+      <div class="table-row heading" aria-hidden="true">
+        <span>Table</span><span>Operation</span><span>Origin</span><span>Volume</span><span>Writes</span>
+      </div>
+      <div id="rows"></div>
+      <div class="bar" id="pages" hidden><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <aside class="panel" aria-live="polite">
+      <div class="bar"><h2>Write details</h2><span id="operation"></span></div>
+      <div id="details"></div>
+    </aside>
+  </section>
+  <footer>
+    <span id="config"></span>
+    <span>Each write counts, even if the same row changes twice.</span>
+  </footer>
+</main>
+<script type="application/json" id="report">__DRYLITE_DATA__</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const report = JSON.parse($('report').textContent);
+const fmt = n => n.toLocaleString('en-US');
+const quantity = (n, name) => fmt(n) + ' ' + name + (n === 1 ? '' : 's');
+const text = value => String(value).replace(/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+function add(parent, tag, cls, value) {
+  const el = document.createElement(tag);
+  el.className = cls;
+  if (value !== undefined) el.textContent = text(value);
+  parent.append(el);
+  return el;
+}
+const origin = g => g.depth === 0 ? 'Direct' : 'Depth ' + g.depth;
+const sql = $('title');
+$('source').textContent = report.demo ? 'Demo database' : 'SQLite snapshot';
+if (report.demo) {
+  sql.replaceChildren();
+  add(sql, 'span', 'kw', 'DELETE FROM ');
+  sql.append('workspaces ');
+  const clause = add(sql, 'span', '');
+  clause.style.whiteSpace = 'nowrap';
+  add(clause, 'span', 'kw', 'WHERE ');
+  clause.append('id = ');
+  add(clause, 'span', 'numeric', '7');
+  clause.append(';');
+} else {
+  sql.textContent = quantity(report.statements, 'statement') + ' previewed';
+}
+for (const k of ['writes','direct','indirect','tables']) $(k).textContent = fmt(report.summary[k]);
+const on = v => v ? 'on' : 'off';
+$('config').textContent = 'SQLite ' + report.sqlite + '   ·   Foreign keys ' + on(report.foreign_keys) + '   ·   Recursive triggers ' + on(report.recursive_triggers);
+for (const message of report.violations) {
+  $('violations').hidden = false;
+  add($('violations'), 'div', '', 'Policy failed · ' + message);
+}
+$('export').onclick = () => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], {type:'application/json'}));
+  link.download = 'drylite.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+
+let mode = 'all', page = 0, selected, sampleIndex = 0;
+const pageSize = 20;
+const groups = report.groups;
+const largest = groups.reduce((n, g) => Math.max(n, g.writes), 1);
+if (groups.length > 8 || report.statements > 1) document.querySelector('.tools').hidden = false;
+$('statement').hidden = report.statements === 1;
+for (const n of new Set(groups.map(g => g.statement))) {
+  add($('statement'), 'option', '', 'Statement ' + n).value = n;
+}
+function detail(g) {
+  $('details').replaceChildren();
+  $('operation').className = g ? 'op ' + g.operation : '';
+  $('operation').textContent = g ? g.operation : '';
+  if (!g) {
+    add($('details'), 'p', 'help', 'No matching writes to inspect.');
+    return;
+  }
+  const box = $('details');
+  add(box, 'div', 'eyebrow', 'Statement ' + g.statement).style.color = 'var(--muted)';
+  add(box, 'h2', 'table-id', g.table);
+  add(box, 'p', 'meta', quantity(g.writes,'write') + ' · ' + (g.depth ? 'Indirect · ' : '') + origin(g));
+  if (!g.samples?.length) {
+    const hint = add(box, 'p', 'help', 'Values were omitted. For a local example, rerun with ');
+    add(hint, 'code', '', '--sample 1');
+    hint.append('. Only share reports with values you are comfortable disclosing.');
+  } else {
+    const sample = g.samples[sampleIndex];
+    const head = add(box, 'div', 'sample-head');
+    add(head, 'span', '', 'Sample ' + (sampleIndex + 1) + ' of ' + g.samples.length);
+    const nav = add(head,'div','nav');
+    for (const delta of [-1,1]) {
+      const btn = add(nav,'button','', delta < 0 ? '‹' : '›');
+      btn.setAttribute('aria-label',delta < 0 ? 'Previous sample' : 'Next sample');
+      btn.disabled = !g.samples[sampleIndex + delta];
+      btn.onclick = () => { sampleIndex += delta; detail(g); };
+    }
+    if (sample.key) add(box,'div','key',sample.key.map(k => k.join(' = ')).join('  ·  '));
+    for (const cell of sample.cells) {
+      const entry = add(box, 'div', 'cell');
+      add(entry,'div','cell-title',cell.column);
+      const diff = add(entry, 'div', 'diff');
+      if (cell.before !== null) add(diff,'span','val delete',cell.before).title = 'Before';
+      if (cell.before !== null && cell.after !== null) add(diff,'span','','→');
+      if (cell.after !== null) add(diff,'span','val insert',cell.after).title = 'After';
+    }
+    if (!sample.cells.length) add(box,'p','help','No declared stored column values changed.');
+    if (sample.omitted) add(box,'p','help',quantity(sample.omitted,'column') + ' omitted.');
+  }
+  add(box,'p','help',g.depth
+    ? 'SQLite performed this write inside a trigger or a foreign key action. Depth measures nesting.'
+    : 'SQLite performed this write directly in the top-level statement.');
+}
+function draw() {
+  const filter = $('find').value.toLowerCase();
+  const statement = $('statement').value;
+  const visible = groups.filter(g =>
+    (mode === 'all' || (mode === 'direct') === (g.depth === 0)) &&
+    (!statement || g.statement === Number(statement)) && g.table.toLowerCase().includes(filter));
+  const slice = visible.slice(page*pageSize, (page+1)*pageSize);
+  if (!slice.includes(selected)) {
+    selected = slice.find(g => g.operation === 'update' && g.samples?.length) || slice[0];
+    sampleIndex = 0;
+  }
+  const rows = $('rows');
+  rows.replaceChildren();
+  if (!slice.length) add(rows,'p','empty',groups.length ? 'No writes match these filters.' : 'No row writes recorded.');
+  for (const g of slice) {
+    const button = add(rows,'button','table-row ' + g.operation);
+    button.setAttribute('aria-pressed',String(g === selected));
+    const name = add(button,'span','table-name',g.table);
+    if (report.statements > 1) add(name,'small','','Statement ' + g.statement);
+    add(button,'span','op',g.operation);
+    add(button,'span','level',origin(g));
+    const meter = add(button,'span','meter');
+    add(meter,'span','fill').style.width = (100*g.writes/largest) + '%';
+    add(button,'span','num',fmt(g.writes));
+    button.onclick = () => {
+      selected = g; sampleIndex = 0;
+      for (const b of rows.children) b.setAttribute('aria-pressed',String(b === button));
+      detail(g);
+      if (matchMedia('(max-width: 1000px)').matches) document.querySelector('aside').scrollIntoView({block:'nearest'});
+    };
+  }
+  $('pages').hidden = visible.length <= pageSize;
+  $('prev').disabled = page === 0;
+  $('next').disabled = (page+1)*pageSize >= visible.length;
+  $('page').textContent = (page+1) + ' / ' + Math.ceil(visible.length/pageSize);
+  $('legend').replaceChildren();
+  for (const op of ['delete','update','insert']) {
+    const count = visible.reduce((n,g) => n + (g.operation === op ? g.writes : 0),0);
+    add($('legend'),'span',op,quantity(count,op));
+  }
+  detail(selected);
+}
+for (const btn of document.querySelectorAll('[data-mode]')) {
+  btn.onclick = () => {
+    mode = btn.dataset.mode;
+    for (const peer of document.querySelectorAll('[data-mode]')) peer.setAttribute('aria-pressed',String(peer === btn));
+    page = 0; draw();
+  };
+}
+$('find').oninput = $('statement').onchange = () => { page = 0; draw(); };
+$('prev').onclick = () => { page--; draw(); };
+$('next').onclick = () => { page++; draw(); };
+draw();
+</script>
+</body>
+</html>
